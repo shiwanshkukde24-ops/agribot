@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AGRI — Crop Disease Detector</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --green-dark: #1a3a2a;
+      --green-mid: #2d6a4f;
+      --green-light: #52b788;
+      --green-pale: #d8f3dc;
+      --accent: #f4a261;
+      --bg: #f7f9f7;
+      --card: #ffffff;
+      --text: #1a3a2a;
+      --muted: #6b8f71;
+      --border: #d0e8d4;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    header {
+      background: var(--green-dark);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.18);
+    }
+    .logo { font-family: 'Playfair Display', serif; font-size: 1.6rem; font-weight: 700; color: var(--green-light); letter-spacing: 0.04em; }
+    .logo span { color: var(--accent); }
+    nav a { color: #a8d5b5; text-decoration: none; font-size: 0.9rem; font-weight: 500; margin-left: 2rem; transition: color 0.2s; }
+    nav a:hover { color: #fff; }
+
+    .hero {
+      background: linear-gradient(135deg, var(--green-dark) 0%, #2d6a4f 60%, #40916c 100%);
+      color: #fff;
+      padding: 5rem 2rem 4rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%2352b788' fill-opacity='0.07'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+    .hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 700; line-height: 1.2; margin-bottom: 1rem; position: relative; }
+    .hero h1 span { color: var(--accent); }
+    .hero p { font-size: 1.1rem; font-weight: 300; color: #b7dfc4; max-width: 540px; margin: 0 auto 2.5rem; line-height: 1.7; position: relative; }
+    .hero-badges { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; position: relative; }
+    .hero-badge { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #d8f3dc; padding: 0.4rem 1rem; border-radius: 99px; font-size: 0.82rem; font-weight: 500; }
+
+    main { max-width: 900px; margin: 0 auto; padding: 3rem 1.5rem 4rem; }
+    .section-title { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 500; color: var(--green-dark); margin-bottom: 1.5rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--green-pale); }
+
+    .api-box {
+      background: #fffbf5;
+      border: 1.5px solid #fde2b5;
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 2rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .api-icon { font-size: 1.6rem; flex-shrink: 0; margin-top: 2px; }
+    .api-box label { font-size: 0.82rem; font-weight: 500; color: #b06000; display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .api-row { display: flex; gap: 8px; align-items: center; }
+    .api-input { flex: 1; padding: 0.55rem 0.9rem; border: 1.5px solid #fde2b5; border-radius: 8px; font-family: monospace; font-size: 0.88rem; background: #fff; color: var(--text); outline: none; transition: border-color 0.2s; }
+    .api-input:focus { border-color: var(--accent); }
+    .api-save-btn { padding: 0.55rem 1.2rem; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-size: 0.88rem; font-weight: 500; cursor: pointer; white-space: nowrap; font-family: 'DM Sans', sans-serif; }
+    .api-save-btn:hover { opacity: 0.85; }
+    .api-note { font-size: 0.8rem; color: #b06000; margin-top: 6px; line-height: 1.6; }
+    .api-note strong { font-weight: 600; }
+    .api-status { font-size: 0.82rem; margin-top: 5px; font-weight: 500; }
+    .status-ok { color: #1a5c2e; }
+    .status-warn { color: #c0392b; }
+
+    .upload-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 2rem; box-shadow: 0 2px 20px rgba(45,106,79,0.06); }
+    .upload-zone { border: 2.5px dashed var(--border); border-radius: 12px; margin: 1.5rem; padding: 3rem 1rem; text-align: center; cursor: pointer; transition: all 0.2s; background: #fafcfa; }
+    .upload-zone:hover, .upload-zone.drag { border-color: var(--green-light); background: var(--green-pale); }
+    .upload-zone input { display: none; }
+    .upload-icon { font-size: 2.8rem; margin-bottom: 0.8rem; }
+    .upload-zone h3 { font-family: 'Playfair Display', serif; font-size: 1.2rem; color: var(--green-dark); margin-bottom: 0.4rem; }
+    .upload-zone p { font-size: 0.88rem; color: var(--muted); }
+
+    #preview-wrap { display: none; padding: 1.5rem; text-align: center; }
+    #preview-img { max-width: 100%; max-height: 280px; border-radius: 10px; object-fit: contain; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .preview-actions { display: flex; gap: 10px; justify-content: center; margin-top: 1rem; flex-wrap: wrap; }
+
+    .btn-primary { padding: 0.7rem 2rem; background: var(--green-mid); color: #fff; border: none; border-radius: 10px; font-size: 1rem; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background 0.2s, transform 0.1s; display: inline-flex; align-items: center; gap: 8px; }
+    .btn-primary:hover { background: var(--green-dark); }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary { padding: 0.7rem 1.2rem; background: transparent; color: var(--muted); border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.9rem; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+    .btn-secondary:hover { border-color: var(--green-light); color: var(--green-mid); }
+
+    .loader { display: none; text-align: center; padding: 2.5rem; }
+    .spinner { width: 44px; height: 44px; border: 3px solid var(--green-pale); border-top-color: var(--green-mid); border-radius: 50%; animation: spin 0.9s linear infinite; margin: 0 auto 1rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader p { color: var(--muted); font-size: 0.95rem; }
+
+    #result-section { display: none; animation: fadeUp 0.4s ease; }
+    @keyframes fadeUp { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform: translateY(0); } }
+
+    .result-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: 0 2px 20px rgba(45,106,79,0.06); }
+    .result-header { padding: 1.5rem; display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; border-bottom: 1.5px solid var(--border); flex-wrap: wrap; }
+    .disease-name { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 500; color: var(--green-dark); margin-bottom: 6px; }
+    .sev-badge { display: inline-block; padding: 4px 14px; border-radius: 99px; font-size: 0.82rem; font-weight: 500; }
+    .sev-healthy  { background: #d8f3dc; color: #1a5c2e; }
+    .sev-mild     { background: #fff3cd; color: #7d5c00; }
+    .sev-moderate { background: #ffe5cc; color: #8b3a00; }
+    .sev-severe   { background: #fde8e8; color: #8b0000; }
+    .conf-block { text-align: right; min-width: 90px; }
+    .conf-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+    .conf-val { font-size: 1.8rem; font-weight: 700; color: var(--green-mid); line-height: 1; }
+    .conf-bar-bg { background: var(--green-pale); border-radius: 99px; height: 6px; margin-top: 6px; }
+    .conf-bar { height: 6px; border-radius: 99px; background: var(--green-mid); transition: width 0.8s cubic-bezier(.4,0,.2,1); }
+    .result-body { padding: 1.5rem; }
+    .result-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 500; margin-bottom: 8px; }
+    .desc-text { font-size: 0.97rem; line-height: 1.7; color: #2d4a35; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1.5px solid var(--green-pale); }
+    .treatment-list { list-style: none; }
+    .treatment-list li { display: flex; gap: 12px; align-items: flex-start; font-size: 0.95rem; line-height: 1.6; color: #2d4a35; padding: 10px 0; border-bottom: 1px solid #f0f7f1; }
+    .treatment-list li:last-child { border-bottom: none; }
+    .step-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--green-mid); color: #fff; font-size: 0.72rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+    .result-actions { display: flex; gap: 10px; padding: 1rem 1.5rem; border-top: 1.5px solid var(--border); background: #fafcfa; flex-wrap: wrap; }
+
+    #error-box { display: none; background: #fde8e8; border: 1.5px solid #f5c2c2; border-radius: 10px; padding: 1rem 1.5rem; color: #8b0000; font-size: 0.92rem; margin: 0 1.5rem 1.5rem; line-height: 1.7; }
+
+    .how-section { margin-top: 4rem; }
+    .steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
+    .step-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 1.4rem 1.2rem; text-align: center; }
+    .step-card .big-icon { font-size: 2rem; margin-bottom: 0.8rem; }
+    .step-card h4 { font-family: 'Playfair Display', serif; font-size: 1rem; color: var(--green-dark); margin-bottom: 0.4rem; }
+    .step-card p { font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
+
+    footer { background: var(--green-dark); color: #7db88a; text-align: center; padding: 2rem; font-size: 0.85rem; margin-top: 4rem; }
+    footer strong { color: var(--green-light); }
+
+    @media (max-width: 500px) {
+      header { padding: 0 1rem; }
+      nav a { margin-left: 1rem; font-size: 0.8rem; }
+      main { padding: 2rem 1rem 3rem; }
+    }
+
+    /* CHATBOT */
+    .chat-section { margin-top: 4rem; }
+    .chat-window { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: 0 2px 20px rgba(45,106,79,0.06); display: flex; flex-direction: column; height: 480px; }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 1.2rem; display: flex; flex-direction: column; gap: 0.8rem; }
+    .chat-msg { display: flex; gap: 10px; align-items: flex-start; max-width: 85%; animation: fadeUp 0.3s ease; }
+    .chat-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+    .chat-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+    .chat-msg.bot .chat-avatar { background: var(--green-pale); }
+    .chat-msg.user .chat-avatar { background: var(--accent); }
+    .chat-bubble { padding: 0.65rem 1rem; border-radius: 14px; font-size: 0.93rem; line-height: 1.6; }
+    .chat-msg.bot .chat-bubble { background: #f2f8f3; color: var(--text); border-bottom-left-radius: 4px; }
+    .chat-msg.user .chat-bubble { background: var(--green-mid); color: #fff; border-bottom-right-radius: 4px; }
+    .chat-typing { display: flex; gap: 5px; align-items: center; padding: 0.5rem 0.2rem; }
+    .chat-typing span { width: 7px; height: 7px; background: var(--green-light); border-radius: 50%; animation: bounce 1.2s infinite; }
+    .chat-typing span:nth-child(2) { animation-delay: 0.2s; }
+    .chat-typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+    .chat-input-row { display: flex; gap: 8px; padding: 1rem; border-top: 1.5px solid var(--border); background: #fafcfa; }
+    .chat-input { flex: 1; padding: 0.65rem 1rem; border: 1.5px solid var(--border); border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 0.93rem; outline: none; resize: none; transition: border-color 0.2s; background: #fff; color: var(--text); }
+    .chat-input:focus { border-color: var(--green-light); }
+    .chat-send-btn { padding: 0.65rem 1.2rem; background: var(--green-mid); color: #fff; border: none; border-radius: 10px; font-size: 1.1rem; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+    .chat-send-btn:hover { background: var(--green-dark); }
+    .chat-send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .chat-suggestions { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 1rem 0.8rem; }
+    .chat-chip { padding: 5px 12px; background: var(--green-pale); color: var(--green-dark); border: 1px solid var(--border); border-radius: 99px; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; white-space: nowrap; font-family: 'DM Sans', sans-serif; }
+    .chat-chip:hover { background: var(--green-light); color: #fff; border-color: var(--green-light); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">AGRI<span>.</span>AI</div>
+  <nav>
+    <a href="#detector">Detector</a>
+    <a href="#how">How it works</a>
+    <a href="#chat">AI Chat</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h1>Crop Disease Detection<br><span>Powered by AI</span></h1>
+  <p>Upload a photo of your crop leaf and get an instant AI diagnosis, severity rating, and step-by-step treatment — in seconds.</p>
+  <div class="hero-badges">
+    <span class="hero-badge">🌿 Fungal Diseases</span>
+    <span class="hero-badge">🦠 Bacterial Infections</span>
+    <span class="hero-badge">🌱 Nutrient Deficiencies</span>
+    <span class="hero-badge">🐛 Pest Damage</span>
+  </div>
+</section>
+
+<main id="detector">
+
+  <!-- STEP 1: API KEY -->
+  <div class="api-box" style="display:none">
+    <div class="api-icon">🔑</div>
+    <div style="flex:1">
+      <label>Google AI Studio API Key</label>
+      <div class="api-row">
+        <input class="api-input" type="password" id="api-key-input" placeholder="AIzaSy..."/>
+        <button class="api-save-btn" onclick="saveKey()">Save Key</button>
+      </div>
+      <p class="api-note">
+        Free key from <strong>aistudio.google.com</strong>. Free tier = 15 requests/min. If you hit the limit, wait 60 seconds and try again.
+      </p>
+      <div class="api-status" id="api-status"></div>
+    </div>
+  </div>
+
+  <h2 class="section-title">Upload Crop Photo</h2>
+
+  <div class="upload-card">
+    <div class="upload-zone" id="drop-zone"
+      onclick="document.getElementById('file-input').click()"
+      ondragover="event.preventDefault(); this.classList.add('drag')"
+      ondragleave="this.classList.remove('drag')"
+      ondrop="handleDrop(event)">
+      <input type="file" id="file-input" accept="image/*" onchange="handleFile(this.files[0])"/>
+      <div class="upload-icon">📷</div>
+      <h3>Click or drag a crop photo here</h3>
+      <p>Supports JPG, PNG, WEBP &nbsp;·&nbsp; Close-up leaf photos work best</p>
+    </div>
+
+    <div id="preview-wrap">
+      <img id="preview-img" alt="Crop photo preview"/>
+      <div class="preview-actions">
+        <button class="btn-primary" id="analyze-btn" onclick="analyzeImage()" disabled>
+          🔬 Analyze Crop
+        </button>
+        <button class="btn-secondary" onclick="resetTool()">Choose different photo</button>
+      </div>
+    </div>
+
+    <div id="error-box"></div>
+
+    <div class="loader" id="loader">
+      <div class="spinner"></div>
+      <p>AI is analyzing your crop image…</p>
+    </div>
+  </div>
+
+  <!-- RESULT SECTION -->
+  <div id="result-section">
+    <h2 class="section-title">Diagnosis Result</h2>
+    <div class="result-card">
+      <div class="result-header">
+        <div>
+          <div class="disease-name" id="disease-name"></div>
+          <span class="sev-badge" id="sev-badge"></span>
+        </div>
+        <div class="conf-block">
+          <div class="conf-label">Confidence</div>
+          <div class="conf-val" id="conf-val"></div>
+          <div class="conf-bar-bg"><div class="conf-bar" id="conf-bar" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="result-body">
+        <div class="result-label">About this condition</div>
+        <p class="desc-text" id="desc-text"></p>
+        <div class="result-label">Recommended treatment steps</div>
+        <ul class="treatment-list" id="treatment-list"></ul>
+      </div>
+      <div class="result-actions">
+        <button class="btn-primary" onclick="resetTool()">🔄 Analyze another photo</button>
+        <button class="btn-secondary" onclick="window.print()">🖨️ Print result</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="how-section" id="how">
+    <h2 class="section-title">How it works</h2>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="big-icon">📸</div>
+        <h4>Take a photo</h4>
+        <p>Photograph the affected leaf clearly in good light, close-up.</p>
+      </div>
+      <div class="step-card">
+        <div class="big-icon">🤖</div>
+        <h4>AI analyzes it</h4>
+        <p>Gemini AI scans the image for disease patterns and symptoms.</p>
+      </div>
+      <div class="step-card">
+        <div class="big-icon">📋</div>
+        <h4>Get diagnosis</h4>
+        <p>Receive disease name, severity level, and confidence score instantly.</p>
+      </div>
+      <div class="step-card">
+        <div class="big-icon">💊</div>
+        <h4>Follow treatment</h4>
+        <p>Step-by-step treatment advice tailored to the detected disease.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHATBOT SECTION -->
+  <div class="chat-section" id="chat">
+    <h2 class="section-title">🌿 Ask the Crop AI Assistant</h2>
+    <div class="chat-window">
+      <div class="chat-messages" id="chat-messages">
+        <div class="chat-msg bot">
+          <div class="chat-avatar">🌱</div>
+          <div class="chat-bubble">Namaste! I am your AGRI.AI crop expert. Ask me anything about plant diseases, treatment, fertilizers, pest control, or farming tips!</div>
+        </div>
+      </div>
+      <div class="chat-suggestions" id="chat-chips">
+        <button class="chat-chip" onclick="chipSend('How do I treat tomato blight?')">Tomato blight treatment</button>
+        <button class="chat-chip" onclick="chipSend('What causes yellow leaves on rice?')">Yellow rice leaves</button>
+        <button class="chat-chip" onclick="chipSend('Best fertilizer for wheat crop?')">Wheat fertilizer</button>
+        <button class="chat-chip" onclick="chipSend('How to prevent fungal disease in crops?')">Prevent fungal disease</button>
+      </div>
+      <div class="chat-input-row">
+        <textarea class="chat-input" id="chat-input" rows="1" placeholder="Ask about any crop disease, pest, or farming problem..." onkeydown="chatKeyDown(event)"></textarea>
+        <button class="chat-send-btn" id="chat-send-btn" onclick="sendChat()">➤</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <p>AGRI<strong>.AI</strong> — Crop Disease Detector &nbsp;·&nbsp; Powered by Google Gemini AI &nbsp;·&nbsp; Built for farmers 🌾</p>
+</footer>
+
+<script>
+  // ==========================================
+  // 🔑 PASTE YOUR GEMINI API KEY HERE
+  // Get free key at: aistudio.google.com
+  // ==========================================
+  const CONFIG = {
+    geminiKey: 'AIzaSyDZaaIbRY08-JBgDKYjaC2lZr0AGVCqYOk'
+  };
+
+  let selectedBase64 = null;
+  let selectedMime = 'image/jpeg';
+
+  window.addEventListener('load', () => {
+    // Show the API key input box and pre-fill with CONFIG key
+    document.querySelector('.api-box').style.display = 'flex';
+    document.getElementById('api-key-input').value = CONFIG.geminiKey;
+    setStatus('✅ API key loaded. Ready to analyze!', 'ok');
+  });
+
+  function setStatus(msg, type) {
+    const el = document.getElementById('api-status');
+    el.textContent = msg;
+    el.className = 'api-status status-' + type;
+  }
+
+  function saveKey() {
+    const key = document.getElementById('api-key-input').value.trim();
+    if (!key) { alert('Please paste your API key first.'); return; }
+    if (!key.startsWith('AIza')) {
+      alert('That does not look like a Google API key.\nIt should start with "AIza..."\nGet it from: aistudio.google.com');
+      return;
+    }
+    CONFIG.geminiKey = key;
+    localStorage.setItem('agri_gemini_key', key);
+    setStatus('✅ API key saved! Now upload a crop photo below.', 'ok');
+  }
+
+  function getKey() {
+    return CONFIG.geminiKey || localStorage.getItem('agri_gemini_key') || '';
+  }
+
+  function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('drop-zone').classList.remove('drag');
+    const f = e.dataTransfer.files[0];
+    if (f && f.type.startsWith('image/')) handleFile(f);
+  }
+
+  function handleFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const parts = e.target.result.split(',');
+      selectedBase64 = parts[1];
+      const m = parts[0].match(/data:(.*);base64/);
+      selectedMime = m ? m[1] : 'image/jpeg';
+      document.getElementById('preview-img').src = e.target.result;
+      document.getElementById('drop-zone').style.display = 'none';
+      document.getElementById('preview-wrap').style.display = 'block';
+      document.getElementById('analyze-btn').disabled = false;
+      document.getElementById('result-section').style.display = 'none';
+      document.getElementById('error-box').style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function analyzeImage() {
+    const apiKey = getKey();
+    if (!apiKey) { alert('Please enter your Gemini API key!'); return; }
+    if (!selectedBase64) return;
+
+    document.getElementById('preview-wrap').style.display = 'none';
+    document.getElementById('loader').style.display = 'block';
+    document.getElementById('result-section').style.display = 'none';
+    document.getElementById('error-box').style.display = 'none';
+
+    const prompt = `You are an expert agricultural plant pathologist AI. Analyze this crop or plant leaf image and diagnose any disease or health issue.
+
+Respond ONLY with a valid JSON object. No markdown, no backticks, no extra text.
+
+Return exactly:
+{
+  "disease_name": "Name of the disease, or 'Healthy Plant' if no disease",
+  "severity": "healthy" or "mild" or "moderate" or "severe",
+  "confidence": 87,
+  "description": "2-3 sentences about the disease, its cause and effect on the crop.",
+  "treatment": [
+    "First treatment step",
+    "Second treatment step",
+    "Third treatment step",
+    "Fourth treatment step"
+  ]
+}
+
+If the image is not a plant, set disease_name to "Not a plant image" and severity to "mild".
+confidence is a number 0-100. Be practical and helpful for Indian farmers. Return ONLY the JSON.`;
+
+    try {
+      const geminiKey = CONFIG.geminiKey;
+      const analyzeUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + geminiKey;
+      const analyzeBody = JSON.stringify({
+        contents: [{ parts: [
+          { inline_data: { mime_type: selectedMime, data: selectedBase64 } },
+          { text: prompt }
+        ]}],
+        generationConfig: { temperature: 0.2, maxOutputTokens: 1000 }
+      });
+      const res = await fetchWithRetry(analyzeUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: analyzeBody });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error?.message || 'API error ' + res.status);
+      }
+
+      const data = await res.json();
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (!rawText) throw new Error('Empty response from AI. Please try again.');
+
+      const clean = rawText.replace(/```json|```/g, '').trim();
+      let result;
+      try {
+        result = JSON.parse(clean);
+      } catch {
+        const match = clean.match(/\{[\s\S]*\}/);
+        if (match) result = JSON.parse(match[0]);
+        else throw new Error('Could not read AI response. Please try again.');
+      }
+
+      showResult(result);
+
+    } catch (err) {
+      document.getElementById('loader').style.display = 'none';
+      document.getElementById('preview-wrap').style.display = 'block';
+      const errBox = document.getElementById('error-box');
+      errBox.style.display = 'block';
+
+      let msg = err.message;
+      if (msg.includes('API_KEY_INVALID') || msg.includes('400')) {
+        msg = 'Invalid API key. Please update your Gemini API key in the config.';
+      } else if (msg.includes('quota') || msg.includes('429') || msg.includes('limit')) {
+        msg = 'Rate limit reached. Your free Gemini key has a limit of 15 requests/min. Please wait a moment and try again.';
+      }
+      errBox.innerHTML = '❌ <strong>Error:</strong> ' + msg;
+    }
+  }
+
+  function showResult(r) {
+    document.getElementById('loader').style.display = 'none';
+    document.getElementById('result-section').style.display = 'block';
+
+    document.getElementById('disease-name').textContent = r.disease_name || 'Unknown';
+    document.getElementById('desc-text').textContent = r.description || '';
+
+    const sev = (r.severity || 'mild').toLowerCase();
+    const badge = document.getElementById('sev-badge');
+    badge.textContent = sev.charAt(0).toUpperCase() + sev.slice(1);
+    badge.className = 'sev-badge sev-' + sev;
+
+    const conf = Math.min(100, Math.max(0, Math.round(r.confidence || 0)));
+    document.getElementById('conf-val').textContent = conf + '%';
+    setTimeout(() => { document.getElementById('conf-bar').style.width = conf + '%'; }, 100);
+
+    const list = document.getElementById('treatment-list');
+    list.innerHTML = '';
+    (r.treatment || []).forEach((tip, i) => {
+      const li = document.createElement('li');
+      li.innerHTML = '<span class="step-dot">' + (i + 1) + '</span><span>' + tip + '</span>';
+      list.appendChild(li);
+    });
+
+    document.getElementById('result-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function resetTool() {
+    selectedBase64 = null;
+    document.getElementById('drop-zone').style.display = 'block';
+    document.getElementById('preview-wrap').style.display = 'none';
+    document.getElementById('loader').style.display = 'none';
+    document.getElementById('result-section').style.display = 'none';
+    document.getElementById('error-box').style.display = 'none';
+    document.getElementById('preview-img').src = '';
+    document.getElementById('file-input').value = '';
+    document.getElementById('analyze-btn').disabled = true;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+
+  // Auto-retry on rate limit (waits 60s and tries again)
+  async function fetchWithRetry(url, options, retries = 2) {
+    for (let i = 0; i <= retries; i++) {
+      const res = await fetch(url, options);
+      if (res.status === 429 && i < retries) {
+        const wait = 61;
+        document.querySelector('#loader p').textContent = `Rate limit hit. Auto-retrying in ${wait} seconds...`;
+        await new Promise(r => setTimeout(r, wait * 1000));
+        document.querySelector('#loader p').textContent = 'AI is analyzing your crop image…';
+        continue;
+      }
+      return res;
+    }
+  }
+
+  // ---- CHATBOT ----
+  let chatHistory = [];
+
+  function chatKeyDown(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+  }
+
+  function chipSend(text) {
+    document.getElementById('chat-input').value = text;
+    document.getElementById('chat-chips').style.display = 'none';
+    sendChat();
+  }
+
+  function appendMsg(role, text) {
+    const box = document.getElementById('chat-messages');
+    const div = document.createElement('div');
+    div.className = 'chat-msg ' + role;
+    const avatar = role === 'bot' ? '🌱' : '👤';
+    div.innerHTML = '<div class="chat-avatar">' + avatar + '</div><div class="chat-bubble">' + text.replace(/\n/g, '<br>') + '</div>';
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+    return div;
+  }
+
+  function showTyping() {
+    const box = document.getElementById('chat-messages');
+    const div = document.createElement('div');
+    div.className = 'chat-msg bot';
+    div.id = 'chat-typing-indicator';
+    div.innerHTML = '<div class="chat-avatar">🌱</div><div class="chat-bubble"><div class="chat-typing"><span></span><span></span><span></span></div></div>';
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function removeTyping() {
+    const el = document.getElementById('chat-typing-indicator');
+    if (el) el.remove();
+  }
+
+  async function sendChat() {
+    const input = document.getElementById('chat-input');
+    const btn = document.getElementById('chat-send-btn');
+    const text = input.value.trim();
+    if (!text) return;
+
+
+
+    input.value = '';
+    btn.disabled = true;
+    appendMsg('user', text);
+    chatHistory.push({ role: 'user', parts: [{ text }] });
+    showTyping();
+
+    const systemInstruction = 'You are an expert agricultural assistant called AGRI.AI. Help farmers in India with crop diseases, pest control, fertilizers, weather effects on crops, and general farming advice. Be practical, clear, and friendly. Use simple language. When recommending treatments, prefer both organic and chemical options. Keep answers concise but complete.';
+
+    try {
+      const geminiKey = CONFIG.geminiKey;
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + geminiKey, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: systemInstruction }] },
+          contents: chatHistory,
+          generationConfig: { temperature: 0.7, maxOutputTokens: 600 }
+        })
+      });
+      const data = await res.json();
+      const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, I could not get a response. Please try again.';
+      removeTyping();
+      chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+      appendMsg('bot', reply);
+    } catch (err) {
+      removeTyping();
+      appendMsg('bot', '❌ Error: ' + err.message);
+    }
+    btn.disabled = false;
+    input.focus();
+  }
+
+</script>
+</body>
+</html>
